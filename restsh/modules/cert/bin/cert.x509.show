@@ -39,4 +39,4 @@ then
 fi
 
 restsh.util.check.filename "x509 cert file" "$1"; CERT_FILE=$1
-openssl x509 -in "$CERT_FILE" -noout -subject -dates -serial -issuer -purpose
+openssl x509 -in "$CERT_FILE" -noout -subject -dates -serial -issuer -purpose -ext subjectAltName
