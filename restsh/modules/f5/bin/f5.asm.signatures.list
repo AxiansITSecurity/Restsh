@@ -46,7 +46,7 @@ then
     echo "Options:"
     echo "    -c <cve>           List signature for given CVE."
     echo "    -i <signature id>  List signature with given id."
-    echo "    -n <string>        List signatures with contains the strint in its name"
+    echo "    -n <string>        List signatures with contains the string in its name"
     echo "    -r  Raw output."
     exit 2
 fi
