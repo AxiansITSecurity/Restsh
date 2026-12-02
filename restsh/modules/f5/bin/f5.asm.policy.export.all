@@ -52,4 +52,4 @@ then
     }
 fi
 
-f5.asm.policy.list -r | JQ -r '.items[].fullPath' | XARGS f5.asm.policy.export -- -f "$FORMAT"
+f5.asm.policy.list -r | JQ -r '.items[].fullPath' | XARGS f5.asm.policy.export -f "$FORMAT" --
