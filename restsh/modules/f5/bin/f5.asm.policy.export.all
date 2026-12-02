@@ -45,7 +45,7 @@ fi
 
 if [ -n "${1:-}" ]
 then
-    restsh.util.check.filename "destination_folder" "$2"; DEST=$1
+    restsh.util.check.filename "destination_folder" "$1"; DEST=$1
     cd "$DEST" || {
         echo_err "Can not change into destination folder."
         exit 1
