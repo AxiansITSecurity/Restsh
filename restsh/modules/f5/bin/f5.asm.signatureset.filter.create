@@ -78,10 +78,11 @@ fi
 if [ -n "${VAR_ATTACK_TYPE+x}" ]
 then
     # Resolve attack type name to id
+    ATTACK_TYPE_NAME=$VAR_ATTACK_TYPE
     if ! VAR_ATTACK_TYPE=$(GET -r "/mgmt/tm/asm/attack-types?\$select=id,name" \
         | JQE -r ".items[] | select(.name == \"$VAR_ATTACK_TYPE\") | .id")
     then
-        echo_err "Failure resolving attack type."
+        echo_err "Failure resolving attack type: \"${ATTACK_TYPE_NAME}\"."
         exit 1
     fi
 fi
