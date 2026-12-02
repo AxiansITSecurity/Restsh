@@ -46,9 +46,9 @@ fi
 restsh.util.check.string "policy fullPath" "$1"; POLICY=$1
 if [ -n "${2+x}" ]
 then
-    restsh.util.check.string "filename" "$2"; FILENAME=$2
+    restsh.util.check.filename "filename" "$2"; FILENAME=$2
 else
-    FILENAME="${POLICY//\//_}"
+    FILENAME="${POLICY//\//_}.${FORMAT}"
 fi
 POLICY_HASH=$(f5.asm.policy.gethash "$POLICY")
 
