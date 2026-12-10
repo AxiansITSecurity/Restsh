@@ -11,7 +11,7 @@ This version renames the F5OS-A module to F5OS.
 - General
     - Feat: Add curl option to enforce HTTPS
     - Upd: Curl - do not retry all errors, add enforce option
-    - Upd: ``MO_F5_AS3_INCLUDE_DECLARATION`` expands now also variable values starting with `CI_`
+    - Upd: `MO_F5_AS3_INCLUDE_DECLARATION` expands now also variable values starting with `CI_`
 - Axians Automation Framework
     - Feat: `aafw.pipeline.start.task.certreport`
     - Feat: `aafw.pipeline.start.task.f5caimport`
