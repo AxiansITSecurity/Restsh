@@ -9,7 +9,7 @@ This tutorial provides some examples for F5 OS scripting and automation.
 F5 OS management is performed through the ``f5os`` Restsh module. The examples below assume that Restsh is configured with the target appliance address and valid authentication credentials.
 
 Configure VLANS in batch
--------------------------
+------------------------
 
 Each VLAN entry in the batch input contains a numeric VLAN ID followed by a display name. The loop invokes ``f5os.vlan.create`` once for every line.
 
