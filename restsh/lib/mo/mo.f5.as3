@@ -35,7 +35,8 @@ MO_IP_RANGE() {
 
 # Recursively includes an json path from/in an AS3 declaration, removes .class, .template, .remark and .label keys.
 # Supports up to 10 KEY=VALUE pairs as arguments.
-# Arguments are accessible with ARG_ prefix.
+# Arguments are accessible with ARG_ prefix within the included template.
+# Variable values starting with VAR_, CI_ and ARRAY_ are resolved, all other values are treated as a literal string.
 # Usage: {{MO_F5_AS3_INCLUDE_DECLARATION '<json file>' '<json path>' 'VAR1=VALUE1'}}
 MO_F5_AS3_INCLUDE_DECLARATION() {
     local JSON_FILE=${MO_FUNCTION_ARGS[0]}
@@ -49,7 +50,7 @@ MO_F5_AS3_INCLUDE_DECLARATION() {
         local ARG=${MO_FUNCTION_ARGS[$I]}
         local VALUE=${ARG#*=}
         local NAME="ARG_${ARG%%=*}"
-        if [ "${VALUE:0:4}" = "VAR_" ]
+        if [ "${VALUE:0:4}" = "VAR_" ] || [ "${VALUE:0:3}" = "CI_" ]
         then
             echo "    Resolving variable $VALUE" 1>&2
             if [[ ! -v "$VALUE" ]]
