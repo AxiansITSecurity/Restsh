@@ -8,7 +8,8 @@
 
 # Shortdesc: Uploads and runs the f5-system-scanner
 # Desc:
-# Uploads the files to /shared/tmp and runs the system scanner with a nice value of 19.
+# Downloads the system scanner files from provided urls and runs system scanner with a nice value of 19.
+# The downloads are initiated from the F5 directly.
 # The script waits for the scanner to finish, downloads the report and searches for
 # "MISMATCH" lines in the report. If it finds a mismatch the script exits with exit code 1.
 #
@@ -41,83 +42,73 @@ if [ "$OPTION" = "invalid" ] || [ $# -ne 4 ]
 then
     exec 1>&2
     _restsh.help.shortdesc.get "$0"
-    echo "Usage: $(basename "$0") [options...] <system scanner binary> <dat file> <dat hash file>  <output file>"
+    echo "Usage: $(basename "$0") [options...] <system_scanner_binary_url> <dat_file_url> <dat_hash_file_url> <output file>"
     echo "Options:"
     echo "    -w <minutes>  Timeout in minutes for waiting, default 30" 
     echo ""
     _restsh.help.desc.get "$0"
     exit 2
 fi
-restsh.util.check.filename "system scanner binary" "$1"; LOCAL_SCANNER_BIN=$1
-restsh.util.check.filename "dat file" "$2"; LOCAL_DAT_FILE=$2
-restsh.util.check.filename "dat hash file" "$3"; LOCAL_DAT_HASH_FILE=$3
+restsh.util.check.filename "system scanner binary url" "$1"; SCANNER_BIN_URL=$1
+restsh.util.check.filename "dat file url" "$2"; DAT_URL=$2
+restsh.util.check.filename "dat hash file url" "$3"; DAT_HASH_URL=$3
 restsh.util.check.filename "output file" "$4"; LOCAL_OUTPUT_FILE=$4
-
-if [ ! -f "$LOCAL_SCANNER_BIN" ]
-then
-    echo_err "System scanner binary not found."
-    exit 1
-fi
-if [ ! -f "$LOCAL_DAT_FILE" ]
-then
-    echo_err "Dat file not found."
-    exit 1
-fi
-if [ ! -f "$LOCAL_DAT_HASH_FILE" ]
-then
-    echo_err "Dat hash file not found."
-    exit 1
-fi
-
-#shellcheck disable=SC2034
-# Read is used to split the line
-read -r SHA512_HASH FILENAME < "$LOCAL_DAT_HASH_FILE"
-
-echo "Uploading scanner file"
-# Upload the system scanner and the dat file
-SCANNER_BIN=$(basename "$LOCAL_SCANNER_BIN")
-f5.file-transfer.upload "$LOCAL_SCANNER_BIN" > /dev/null
-f5.run "mv" "/var/config/rest/downloads/${SCANNER_BIN}" "/shared/tmp/${SCANNER_BIN}"
-f5.run "chmod" "+x" "/shared/tmp/${SCANNER_BIN}"
-
-echo "Uploading dat file"
-DAT_FILE=$(basename "$LOCAL_DAT_FILE")
-if [[ "$VAR_F5_SYSTEM_SCANNER_DAT_URL" == *.gz ]]
-then
-    # Already compressed
-    DAT_FILE_GZ="${DAT_FILE}"
-    DAT_FILE=$(basename "$DAT_FILE" .gz)
-else
-    DAT_FILE_GZ="${DAT_FILE}.gz"
-    gzip -c "$LOCAL_DAT_FILE" > "$RESTSH_TMP/${DAT_FILE_GZ}"
-fi
-f5.file-transfer.upload "$RESTSH_TMP/${DAT_FILE_GZ}" > /dev/null
-rm -f "$RESTSH_TMP/${DAT_FILE_GZ}"
-f5.run "mv" "/var/config/rest/downloads/${DAT_FILE_GZ}" "/shared/tmp/${DAT_FILE_GZ}"
-f5.run "gzip" "-d" "-f" "/shared/tmp/${DAT_FILE_GZ}"
 
 # Create and upload wrapper script
 REPORT_FILE="f5-system-scanner-report.txt"
 WRAPPER_SCRIPT="f5-system-scanner-wrapper.sh"
+DAT_FILE=$(basename "$DAT_URL")
+DAT_FILE_HASH=$(basename "$DAT_HASH_URL")
 cat > "${RESTSH_TMP}/${WRAPPER_SCRIPT}" <<EOL
-#!/bin/sh
-rm -f "/shared/tmp/${REPORT_FILE}"
-nice -n 19 "/shared/tmp/${SCANNER_BIN}" --dat-file "/shared/tmp/${DAT_FILE}" --dat-file-sha512 "$SHA512_HASH" --output "/shared/tmp/${REPORT_FILE}.tmp"
-mv "/shared/tmp/${REPORT_FILE}.tmp" "/shared/tmp/${REPORT_FILE}"
+#!/bin/bash
+exec 2>&1
+exec 1>/shared/tmp/f5-system-scanner/wrapper.log.tmp
+trap 'mv /shared/tmp/f5-system-scanner/wrapper.log.tmp /shared/tmp/f5-system-scanner/wrapper.log' EXIT
+
+echo "Downloading $SCANNER_BIN_URL"
+rm -f "/shared/tmp/f5-system-scanner/f5-system-scanner"
+curl -sLf --show-error "$SCANNER_BIN_URL" -o "/shared/tmp/f5-system-scanner/f5-system-scanner"
+chmod +x "/shared/tmp/f5-system-scanner/f5-system-scanner"
+
+echo "Downloading $DAT_URL"
+rm -f "/shared/tmp/f5-system-scanner/${DAT_FILE}"
+curl -sLf --show-error "$DAT_URL" -o "/shared/tmp/f5-system-scanner/${DAT_FILE}"
+
+echo "Downloading $DAT_HASH_URL"
+rm -f "/shared/tmp/f5-system-scanner/${DAT_FILE_HASH}"
+curl -sLf --show-error "$DAT_HASH_URL" -o "/shared/tmp/f5-system-scanner/${DAT_FILE_HASH}"
+read -r SHA512_HASH FILENAME < "/shared/tmp/f5-system-scanner/${DAT_FILE_HASH}"
+
+if [[ "${DAT_FILE}" == *.gz ]]
+then
+    echo "Uncompressing DAT file"
+    DAT_FILE_GZ="${DAT_FILE}"
+    DAT_FILE=\$(basename "\${DAT_FILE_GZ}" .gz)
+    cd /shared/tmp/f5-system-scanner/
+    rm -f "\${DAT_FILE}"
+    gzip -d "\${DAT_FILE_GZ}"
+fi
+echo "Starting f5-system-scanner"
+rm -f "/shared/tmp/f5-system-scanner/${REPORT_FILE}"
+nice -n 19 "/shared/tmp/f5-system-scanner/f5-system-scanner" --dat-file "/shared/tmp/f5-system-scanner/\${DAT_FILE}" --dat-file-sha512 "\$SHA512_HASH" --output "/shared/tmp/f5-system-scanner/${REPORT_FILE}"
+mv -v "/shared/tmp/f5-system-scanner/${REPORT_FILE}.tmp" "/shared/tmp/f5-system-scanner/${REPORT_FILE}"
+
 EOL
 f5.file-transfer.upload "$RESTSH_TMP/${WRAPPER_SCRIPT}" > /dev/null
 rm -f "$RESTSH_TMP/${WRAPPER_SCRIPT}"
-f5.run "mv" "/var/config/rest/downloads/${WRAPPER_SCRIPT}" "/shared/tmp/${WRAPPER_SCRIPT}"
-f5.run "chmod" "+x" "/shared/tmp/${WRAPPER_SCRIPT}"
+f5.run "rm" "-rf" "/shared/tmp/f5-system-scanner"
+f5.run "mkdir" "-p" "/shared/tmp/f5-system-scanner"
+f5.run "mv" "/var/config/rest/downloads/${WRAPPER_SCRIPT}" "/shared/tmp/f5-system-scanner/${WRAPPER_SCRIPT}"
+f5.run "chmod" "+x" "/shared/tmp/f5-system-scanner/${WRAPPER_SCRIPT}"
 
 echo "Start system scanner in background"
-f5.run -b "/shared/tmp/${WRAPPER_SCRIPT}"
+f5.run -b "/shared/tmp/f5-system-scanner/${WRAPPER_SCRIPT}"
 
 echo "Waiting for completion - this can take a while"
 sleep 60
 
 COUNTER=0
-while ! f5.file.size "/shared/tmp/${REPORT_FILE}" >/dev/null 2>&1
+while ! f5.file.size "/shared/tmp/f5-system-scanner/wrapper.log" >/dev/null 2>&1
 do
     sleep 60
     COUNTER=$((COUNTER+1))
@@ -129,8 +120,11 @@ do
 done
 
 # Fetch the result
+echo "Scanner wrapper log:"
+f5.run "cat" "/shared/tmp/f5-system-scanner/wrapper.log"
+echo ""
 echo "Saving report: ${LOCAL_OUTPUT_FILE}"
-f5.run "cat" "/shared/tmp/${REPORT_FILE}" > "$LOCAL_OUTPUT_FILE"
+f5.run "cat" "/shared/tmp/f5-system-scanner/${REPORT_FILE}" > "$LOCAL_OUTPUT_FILE"
 if grep -qs MISMATCH "$LOCAL_OUTPUT_FILE"
 then
     echo_err "Found MISMATCH"
