@@ -15,6 +15,7 @@ This version renames the F5OS-A module to F5OS.
 - Axians Automation Framework
     - Feat: `aafw.pipeline.start.task.certreport`
     - Feat: `aafw.pipeline.start.task.f5caimport`
+    - Feat: `aafw.pipeline.start.task.f5-system-scanner`
 - Certificates
     - Feat: `cert.bundle.count` - Counts the number of certificates in a bundle.
     - Feat: `cert.bundle.includes` - Checks if certificates are included in a bundle by SHA1 fingerprint.
@@ -41,6 +42,7 @@ This version renames the F5OS-A module to F5OS.
         - `f5.asm.signatures.get` - Get details of a signature by its signatureID
         - `f5.asm.signatures.list` - Lists signatures filtered by signatureID or name
     - Feat: `f5.asm.policy.export.all`
+    - Feat: `f5.system-scanner` - [https://my.f5.com/manage/s/article/K000160515](https://my.f5.com/manage/s/article/K000160515)
     - Upd: `f5.cert.csr.create` - Use secp384r1 as default if ec-private key type is set
     - Upd: `f5.ltm.pool.list` - Add option to print member IPs
     - Upd: `f5.version` reports now build version too
@@ -96,6 +98,7 @@ This version introduces the MyF5 API module.
     - Feat: `aafw.art.template.list` - Lists all Application Ready Templates
     - Feat: `aafw.pipeline.start.f5update`
     - Feat: `aafw.pipeline.start.task.sysdb`
+    - Feat: `aafw.pipeline.start.task.f5-system-scanner`
     - Upd: Remove obsolete TASK_HOST option from `aafw.pipeline.start.do`
 - Certificate Module
     - Feat: Add support for ML-DSA algorithm for key handling
