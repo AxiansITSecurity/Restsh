@@ -40,7 +40,7 @@ This version renames the F5OS-A module to F5OS.
     - Feat: `f5.log.apm`, `f5.log.asm`, `f5.log.ltm`
     - Feat: List ASM signatures
         - `f5.asm.signatures.get` - Get details of a signature by its signatureID
-        - `f5.asm.signatures.list` - Lists signatures filtered by signatureID or name
+        - `f5.asm.signatures.list` - Lists signatures filtered by signatureID, name or CVE
     - Feat: `f5.asm.policy.export.all`
     - Feat: `f5.system-scanner` - [https://my.f5.com/manage/s/article/K000160515](https://my.f5.com/manage/s/article/K000160515)
     - Upd: `f5.cert.csr.create` - Use secp384r1 as default if ec-private key type is set
