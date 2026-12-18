@@ -78,6 +78,11 @@ echo "Downloading $DAT_HASH_URL"
 rm -f "/shared/tmp/f5-system-scanner/${DAT_FILE_HASH}"
 curl -sLf --show-error "$DAT_HASH_URL" -o "/shared/tmp/f5-system-scanner/${DAT_FILE_HASH}" || exit 1
 read -r SHA512_HASH FILENAME < "/shared/tmp/f5-system-scanner/${DAT_FILE_HASH}"
+if [ -n "\$SHA512_HASH" ]
+then
+    echo "Failure reading SHA512 hash"
+    exit 1
+fi
 
 if [[ "${DAT_FILE}" == *.gz ]]
 then
