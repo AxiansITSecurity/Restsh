@@ -61,22 +61,22 @@ DAT_FILE=$(basename "$DAT_URL")
 DAT_FILE_HASH=$(basename "$DAT_HASH_URL")
 cat > "${RESTSH_TMP}/${WRAPPER_SCRIPT}" <<EOL
 #!/bin/bash
-exec 2>&1
-exec 1>/shared/tmp/f5-system-scanner/wrapper.log.tmp
+echo "Output is redirected to /shared/tmp/f5-system-scanner/wrapper.log"
+exec 1>/shared/tmp/f5-system-scanner/wrapper.log.tmp 2>&1
 trap 'mv /shared/tmp/f5-system-scanner/wrapper.log.tmp /shared/tmp/f5-system-scanner/wrapper.log' EXIT
 
 echo "Downloading $SCANNER_BIN_URL"
 rm -f "/shared/tmp/f5-system-scanner/f5-system-scanner"
-curl -sLf --show-error "$SCANNER_BIN_URL" -o "/shared/tmp/f5-system-scanner/f5-system-scanner"
+curl -sLf --show-error "$SCANNER_BIN_URL" -o "/shared/tmp/f5-system-scanner/f5-system-scanner" || exit 1
 chmod +x "/shared/tmp/f5-system-scanner/f5-system-scanner"
 
 echo "Downloading $DAT_URL"
 rm -f "/shared/tmp/f5-system-scanner/${DAT_FILE}"
-curl -sLf --show-error "$DAT_URL" -o "/shared/tmp/f5-system-scanner/${DAT_FILE}"
+curl -sLf --show-error "$DAT_URL" -o "/shared/tmp/f5-system-scanner/${DAT_FILE}" || exit 1
 
 echo "Downloading $DAT_HASH_URL"
 rm -f "/shared/tmp/f5-system-scanner/${DAT_FILE_HASH}"
-curl -sLf --show-error "$DAT_HASH_URL" -o "/shared/tmp/f5-system-scanner/${DAT_FILE_HASH}"
+curl -sLf --show-error "$DAT_HASH_URL" -o "/shared/tmp/f5-system-scanner/${DAT_FILE_HASH}" || exit 1
 read -r SHA512_HASH FILENAME < "/shared/tmp/f5-system-scanner/${DAT_FILE_HASH}"
 
 if [[ "${DAT_FILE}" == *.gz ]]
@@ -88,16 +88,23 @@ then
     rm -f "\${DAT_FILE}"
     gzip -d "\${DAT_FILE_GZ}"
 fi
+
+if [ ! -f "/shared/tmp/f5-system-scanner/\${DAT_FILE}" ]
+then
+    echo "DAT file not found."
+    exit 1
+fi
+
 echo "Starting f5-system-scanner"
 rm -f "/shared/tmp/f5-system-scanner/${REPORT_FILE}"
 nice -n 19 "/shared/tmp/f5-system-scanner/f5-system-scanner" --dat-file "/shared/tmp/f5-system-scanner/\${DAT_FILE}" --dat-file-sha512 "\$SHA512_HASH" --output "/shared/tmp/f5-system-scanner/${REPORT_FILE}"
-mv -v "/shared/tmp/f5-system-scanner/${REPORT_FILE}.tmp" "/shared/tmp/f5-system-scanner/${REPORT_FILE}"
 
 EOL
-f5.file-transfer.upload "$RESTSH_TMP/${WRAPPER_SCRIPT}" > /dev/null
-rm -f "$RESTSH_TMP/${WRAPPER_SCRIPT}"
+
 f5.run "rm" "-rf" "/shared/tmp/f5-system-scanner"
 f5.run "mkdir" "-p" "/shared/tmp/f5-system-scanner"
+f5.file-transfer.upload "$RESTSH_TMP/${WRAPPER_SCRIPT}" > /dev/null
+rm -f "$RESTSH_TMP/${WRAPPER_SCRIPT}"
 f5.run "mv" "/var/config/rest/downloads/${WRAPPER_SCRIPT}" "/shared/tmp/f5-system-scanner/${WRAPPER_SCRIPT}"
 f5.run "chmod" "+x" "/shared/tmp/f5-system-scanner/${WRAPPER_SCRIPT}"
 
@@ -123,6 +130,11 @@ done
 echo "Scanner wrapper log:"
 f5.run "cat" "/shared/tmp/f5-system-scanner/wrapper.log"
 echo ""
+if ! f5.file.size "/shared/tmp/f5-system-scanner/${REPORT_FILE}" >/dev/null 2>&1
+then
+    echo_err "F5 system scanner report not created."
+    exit 1
+fi
 echo "Saving report: ${LOCAL_OUTPUT_FILE}"
 f5.run "cat" "/shared/tmp/f5-system-scanner/${REPORT_FILE}" > "$LOCAL_OUTPUT_FILE"
 if grep -qs MISMATCH "$LOCAL_OUTPUT_FILE"
