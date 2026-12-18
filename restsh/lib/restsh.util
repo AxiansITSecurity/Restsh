@@ -878,7 +878,7 @@ restsh.util.check.isvarname() {
     return 1
 }
 
-# Validates a value.
+# Validates a value agains a whitelist of allowed characters.
 restsh.util.check.string() {
     if [[ $# -ne 2 ]] || [[ "${1}" == "-h" ]]
     then
@@ -903,7 +903,7 @@ restsh.util.check.string() {
     fi
 }
 
-# Validates a value.
+# Validates if value is a valid filename.
 restsh.util.check.filename() {
     if [[ $# -ne 2 ]] || [[ "${1}" == "-h" ]]
     then
@@ -935,7 +935,39 @@ restsh.util.check.filename() {
     fi
 }
 
-# Get file size
+# Validates if a value is a valid hostname or IP.
+restsh.util.check.hostname() {
+    if [[ $# -ne 2 ]] || [[ "${1}" == "-h" ]]
+    then
+        {
+            echo "Validates a hostname or IP."
+            echo "Usage: restsh.util.check.hostname <name> <value>"
+            echo "Valid characters are defined by regex: '^[a-zA-Z0-9.-]*$'"
+            echo "Hostname must not start with a hyphen."
+        } 1>&2
+        return 2
+    fi
+    local NAME="$1"
+    local PARAM="$2"
+    if [[ -z "$PARAM" ]]
+    then
+        echo_err "Invalid value for \"$NAME\", must not be empty."
+        return 1
+    fi
+    if [[ "${PARAM:0:1}" == "-" ]]
+    then
+        echo_err "Invalid value for \"$NAME\": \"$PARAM\", must not start with hyphen."
+        return 1
+    fi
+    local REGEX='^[a-zA-Z0-9.-]*$'
+    if [[ ! "$PARAM" =~ $REGEX ]]
+    then
+        echo_err "Invalid value for \"$NAME\": \"$PARAM\", must match: $REGEX"
+        return 1
+    fi
+}
+
+# Get the file size.
 restsh.util.filesize() {
     if [ -z "${1+x}" ] || [ "${1}" = "-h" ]
     then
@@ -953,7 +985,7 @@ restsh.util.filesize() {
     return 1
 }
 
-# Check if first argument is in array (following arguments)
+# Check if first argument is a member of an array (following arguments)
 restsh.util.array.includes() {
     if [ -z "${1+x}" ] || [ "${1}" = "-h" ]
     then
@@ -1191,6 +1223,7 @@ export -f restsh.util.check.isnumber
 export -f restsh.util.check.isvarname
 export -f restsh.util.check.string
 export -f restsh.util.check.filename
+export -f restsh.util.check.hostname
 export -f restsh.util.declare.var
 export -f restsh.util.filesize
 export -f restsh.util.array.includes
