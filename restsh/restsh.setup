@@ -78,16 +78,19 @@ restsh.setup.add() {
         restsh.setup.usage
     fi
     local RESTSH_TYPE=$1
+    case "$RESTSH_TYPE" in
+        f5|f5os|gitlab|scm)
+            # Valid types
+            local DIST_CONFIG
+            DIST_CONFIG=$(realpath "${RESTSH_PATH}/../.restsh-config.dist.${RESTSH_TYPE}")
+            ;;
+        *)
+            echo "Invalid type: \"$RESTSH_TYPE\""
+            restsh.setup.usage
+            ;;
+    esac
     local RESTSH_FOLDER=$2
     local RESTSH_HOST=$3
-
-    local DIST_CONFIG
-    DIST_CONFIG=$(realpath "${RESTSH_PATH}/../.restsh-config.dist.${RESTSH_TYPE}")
-    if [ ! -f "$DIST_CONFIG" ]
-    then
-        echo "Invalid type: \"$RESTSH_TYPE\""
-        restsh.setup.usage
-    fi
 
     if ! install -d "${RESTSH_CONFIG_PATH}/${RESTSH_FOLDER}"
     then
