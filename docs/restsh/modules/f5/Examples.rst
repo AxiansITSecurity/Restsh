@@ -157,8 +157,8 @@ Upload all iRules from current folder. This functions iterates through all files
 
    f5.ltm.irule.batch create ./
 
-ASM
----
+ASM / WAF
+---------
 
 Functions for managing ASM policies and entities.
 
