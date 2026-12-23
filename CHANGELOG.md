@@ -43,6 +43,7 @@ This version renames the F5OS-A module to F5OS.
         - `f5.asm.signatures.list` - Lists signatures filtered by signatureID, name or CVE
     - Feat: `f5.asm.policy.export.all`
     - Feat: `f5.system-scanner` - [https://my.f5.com/manage/s/article/K000160515](https://my.f5.com/manage/s/article/K000160515)
+    - Upd: `f5.asm.policy.export` - Add format extension if filename was not defined
     - Upd: `f5.cert.csr.create` - Use secp384r1 as default if ec-private key type is set
     - Upd: `f5.ltm.pool.list` - Add option to print member IPs
     - Upd: `f5.version` reports now build version too
